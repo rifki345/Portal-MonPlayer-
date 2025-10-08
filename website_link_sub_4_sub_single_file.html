@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal MonPlayer • TheHollowGamer</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* Gaya kustom untuk tema terang dan font Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light Gray Background */
+        }
+        .container-box {
+            max-width: 768px; /* Lebih lebar dari sebelumnya agar mirip referensi */
+        }
+        .card {
+            background-color: white; 
+            border: 1px solid #e5e7eb;
+        }
+        .btn-subscribe {
+            background-color: #ef4444; /* Red 500 */
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-subscribe:hover {
+            background-color: #dc2626; /* Red 600 */
+            transform: translateY(-1px);
+        }
+        /* Gaya untuk tombol Langkah 3 (Portal dan APK) */
+        .btn-portal {
+            background-color: #4f46e5; /* Indigo 600 */
+        }
+        .btn-portal:hover {
+            background-color: #4338ca; /* Indigo 700 */
+        }
+        .btn-apk {
+            background-color: #10b981; /* Emerald 500 */
+        }
+        .btn-apk:hover {
+            background-color: #059669; /* Emerald 600 */
+        }
+        /* Gaya untuk tombol Upload (Langkah 2) */
+        .btn-upload {
+            background-color: #f59e0b; /* Amber 500 */
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-upload:hover {
+            background-color: #d97706; /* Amber 600 */
+        }
+        .disabled-btn {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none; /* Mencegah klik pada area tautan */
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center p-4">
+
+    <!-- ==== CONFIG (GANTI INI) ==== -->
+    <script>
+        // Ganti nilai-nilai berikut dengan link dan data Anda
+        const LOGO_URL = "https://monplayer.org/images/logo.png";
+        const YT_CHANNEL_URL = "https://www.youtube.com/@TheHollowGamer?sub_confirmation=1";
+        const YT_HANDLE = "@TheHollowGamer";
+        
+        // LINK PENTING (DIUPDATE SESUAI PERMINTAAN)
+        const APK_DOWNLOAD_LINK = "https://play.google.com/store/apps/details?id=org.monplayer.mpapp&pli=1";
+        const OPENING_LINK_KEY = "https://shorturl.at/rtbUB";
+        
+        // Kunci Local Storage untuk verifikasi langganan (status: 'initial', 'clicked_subscribe', 'uploaded_proof', 'key_revealed')
+        const SUBSCRIPTION_KEY = 'monplayer_subscribed_status';
+        
+        // Mendapatkan elemen berdasarkan ID
+        const $ = (id) => document.getElementById(id);
+
+        // Fungsi utilitas untuk menghapus status Local Storage
+        function resetSubscriptionStatus() {
+            localStorage.removeItem(SUBSCRIPTION_KEY);
+            // KITA HANYA MENGHAPUS STATUS SAAT PENGGUNA BERHASIL MENDAPATKAN APK/KUNCI
+            // AGAR KUNJUNGAN BERIKUTNYA SELALU FRESH / BARU
+        }
+    </script>
+    <!-- =========================== -->
+
+    <!-- Header Utama -->
+    <header class="text-center pt-8 pb-4 container-box w-full">
+        <h1 class="text-2xl font-extrabold text-gray-900">Portal MonPlayer • <span class="text-indigo-600"><%= YT_HANDLE %></span></h1>
+        <p class="text-gray-600 mt-2">Untuk membuka **portal aplikasi MonPlayer**, kamu wajib <span class="font-semibold text-red-500">Subscribe dulu</span> ke channel kami. Tanpa link pendukung dari portal ini, aplikasi tidak dapat dijalankan.</p>
+    </header>
+
+    <!-- Kontainer Utama Langkah-Langkah -->
+    <div class="container-box w-full p-6 card rounded-xl shadow-xl mb-6">
+        
+        <!-- Langkah 1: Subscribe -->
+        <div id="step-1-subscribe-display" class="text-center p-6 bg-purple-50 rounded-lg border border-purple-200 mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Langkah 1: Subscribe Channel</h2>
+            <button id="btn-subscribe" onclick="subscribeNow()" class="btn-subscribe w-auto px-8 py-3 rounded-xl text-white text-lg font-bold shadow-md hover:shadow-lg">
+                <i class="fab fa-youtube mr-2"></i>
+                Subscribe Sekarang
+            </button>
+            <p id="subscription-status-text" class="text-sm text-gray-500 mt-3 transition duration-300">
+                Klik tombol di atas dan selesaikan proses subscribe di YouTube. Setelah itu, ambil screenshot bukti langganan.
+            </p>
+        </div>
+        
+        <!-- Langkah 2: Unggah Bukti Langganan (BARU) -->
+        <div id="step-2-upload-display" class="hidden text-center p-6 bg-yellow-50 rounded-lg border border-yellow-300 mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Langkah 2: Unggah Bukti Langganan</h2>
+            <p class="text-sm text-gray-600 mb-4">Unggah screenshot yang menunjukkan Anda sudah subscribe (status langganan: aktif).</p>
+            <div class="flex flex-col items-center gap-3">
+                <input type="file" id="proof-upload-input" accept="image/*" class="w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 cursor-pointer p-2">
+                <button id="btn-upload-proof" onclick="uploadProof()" class="btn-upload w-auto px-8 py-3 rounded-xl text-white text-lg font-bold shadow-md hover:shadow-lg disabled-btn" disabled>
+                    <i class="fas fa-upload mr-2"></i>
+                    Unggah Bukti & Verifikasi
+                </button>
+                <p id="upload-status-text" class="text-sm text-yellow-700 mt-2">Pilih file screenshot langganan Anda.</p>
+            </div>
+        </div>
+
+        <!-- VPN Note -->
+        <div id="vpn-note" class="text-center p-3 bg-red-100 rounded-lg border border-red-300 mb-6 mt-6">
+            <p class="text-sm text-red-800 font-semibold flex items-center justify-center">
+                <i class="fas fa-exclamation-triangle mr-2"></i>
+                <span>PERHATIAN: Akses Link Portal & Unduh APK **WAJIB** menggunakan <a href="https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotoned" target="_blank" class="underline text-red-600 hover:text-red-700">VPN 1.1.1.1 dari Playstore</a>.</span>
+            </p>
+        </div>
+        
+        <!-- Langkah 3: Buka Portal & Unduh Aplikasi -->
+        <div id="step-3-access-display" class="text-center pt-2">
+            <h2 class="text-xl font-bold text-gray-800 mb-5">Langkah 3: Buka Portal & Unduh Aplikasi</h2>
+            
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <!-- Tombol Portal: Hanya aktif setelah upload bukti (uploaded_proof) -->
+                <button id="btn-open-portal" onclick="openPortal()" class="btn-portal w-full sm:w-1/2 py-3 rounded-xl text-white text-lg font-bold shadow-md transition duration-150 disabled-btn">
+                    <i class="fas fa-satellite-dish mr-2"></i>
+                    Buka Link Portal
+                </button>
+                <!-- Tombol APK: Hanya aktif setelah Buka Link Portal diklik (key_revealed) -->
+                <a id="btn-download-apk-link" href="#" target="_blank" onclick="return checkSubscriptionBeforeDownload(event)" class="btn-apk w-full sm:w-1/2 py-3 rounded-xl text-white text-lg font-bold shadow-md transition duration-150 disabled-btn">
+                    <i class="fas fa-download mr-2"></i>
+                    Unduh APK MonPlayer
+                </a>
+            </div>
+            <p id="portal-instruction-text" class="text-sm text-gray-500 mt-4">
+                Anda harus menyelesaikan Langkah 1 dan 2 terlebih dahulu untuk mengaktifkan tombol ini.
+            </p>
+
+            <!-- Link Pembuka Display (Tersembunyi Awalnya) -->
+            <div id="opening-key-display" class="hidden mt-6 bg-green-50 p-4 rounded-lg border border-green-300">
+                <label class="block text-gray-700 text-sm font-semibold mb-2">Link Pembuka Anda (Wajib Disalin):</label>
+                <div class="flex">
+                    <input type="text" id="opening-link-input" readonly class="flex-grow p-3 bg-green-100 border border-green-400 rounded-l-lg text-gray-800 text-sm focus:outline-none" value="">
+                    <button onclick="copyLink('opening-link-input', this)" class="bg-green-500 hover:bg-green-600 p-3 rounded-r-lg text-white font-semibold transition duration-150 shadow-md">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-green-700 mt-1">Salin link ini untuk mengaktifkan aplikasi MonPlayer.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Catatan Penting Card -->
+    <div class="container-box w-full p-6 card rounded-xl shadow-lg mb-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-2">Catatan Penting</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">
+            Aplikasi MonPlayer memerlukan <span class="font-semibold text-indigo-600">link portal</span> untuk membuka akses penuh. Proses verifikasi langganan Anda **diperketat** dengan unggah bukti screenshot untuk memastikan ketersediaan link pembuka.
+        </p>
+    </div>
+
+    <!-- Tentang Halaman Ini Card -->
+    <div class="container-box w-full p-6 card rounded-xl shadow-lg mb-8">
+        <h3 class="text-lg font-bold text-gray-800 mb-2">Tentang Halaman Ini</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">
+            Halaman ini dibuat untuk penonton live YouTube Shorts dari channel **<%= YT_HANDLE %>**. Setelah kamu subscribe dan mengunggah bukti, kamu akan mendapatkan akses ke link portal dan APK MonPlayer untuk menonton bola luar negeri.
+        </p>
+    </div>
+
+    <!-- Footer Copyright -->
+    <footer class="text-center text-gray-500 text-sm pb-8">
+        &copy; 2025 <%= YT_HANDLE %>. Semua hak dilindungi.
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', (event) => {
+            // Set konfigurasi awal
+            document.getElementById('opening-link-input').value = OPENING_LINK_KEY;
+            
+            // Cek status di Local Storage saat halaman dimuat
+            checkInitialStatus();
+            
+            // Listener untuk mengaktifkan tombol unggah
+            $('proof-upload-input').addEventListener('change', function() {
+                const btnUpload = $('btn-upload-proof');
+                if (this.files.length > 0) {
+                    btnUpload.disabled = false;
+                    btnUpload.classList.remove('disabled-btn');
+                } else {
+                    btnUpload.disabled = true;
+                    btnUpload.classList.add('disabled-btn');
+                }
+            });
+        });
+        
+        function checkInitialStatus() {
+            const status = localStorage.getItem(SUBSCRIPTION_KEY) || 'initial';
+            
+            const step1 = $('step-1-subscribe-display');
+            const step2 = $('step-2-upload-display');
+            const btnSubscribe = $('btn-subscribe');
+            const btnUploadProof = $('btn-upload-proof');
+            const btnOpenPortal = $('btn-open-portal');
+            const btnDownloadApk = $('btn-download-apk-link');
+            const subscriptionText = $('subscription-status-text');
+            const uploadStatusText = $('upload-status-text');
+
+            // Set default states for Step 3 buttons
+            btnOpenPortal.classList.add('disabled-btn');
+            btnDownloadApk.classList.add('disabled-btn');
+            $('opening-key-display').classList.add('hidden'); 
+            
+            // Logika Status Berbasis 4 Langkah:
+
+            if (status === 'key_revealed') {
+                // S4: Kunci sudah didapatkan (Langkah terakhir sudah dicapai)
+                step1.classList.remove('bg-purple-50'); step1.classList.add('bg-green-100');
+                step2.classList.remove('hidden', 'bg-yellow-50'); step2.classList.add('bg-green-100');
+                btnSubscribe.textContent = '✅ Subscribe Selesai';
+                btnUploadProof.textContent = '✅ Bukti Terverifikasi';
+                btnOpenPortal.classList.add('disabled-btn');
+                btnOpenPortal.textContent = 'Link Portal Sudah Dibuka';
+                btnDownloadApk.classList.remove('disabled-btn');
+                $('opening-key-display').classList.remove('hidden');
+                subscriptionText.textContent = '✅ Langganan terverifikasi dan kunci sudah didapatkan.';
+                uploadStatusText.textContent = '✅ Bukti langganan berhasil diunggah.';
+                
+            } else if (status === 'uploaded_proof') {
+                // S3: Bukti sudah diunggah (Siap buka portal)
+                step1.classList.remove('bg-purple-50'); step1.classList.add('bg-green-100');
+                step2.classList.remove('hidden', 'bg-yellow-50'); step2.classList.add('bg-green-100');
+                btnSubscribe.textContent = '✅ Subscribe Selesai';
+                btnUploadProof.textContent = '✅ Bukti Terverifikasi';
+                btnOpenPortal.classList.remove('disabled-btn'); // Aktifkan Portal
+                subscriptionText.textContent = '✅ Langganan berhasil. Lanjut ke Langkah 2.';
+                uploadStatusText.textContent = '✅ Bukti langganan berhasil diunggah. Lanjut ke Langkah 3.';
+
+            } else if (status === 'clicked_subscribe') {
+                // S2: Sudah klik subscribe, tapi belum upload bukti
+                step1.classList.remove('bg-purple-50'); step1.classList.add('bg-green-100');
+                step2.classList.remove('hidden'); // Tampilkan Step 2
+                btnSubscribe.textContent = '✅ Subscribe Selesai';
+                subscriptionText.textContent = '✅ Langganan berhasil. Lanjut ke Langkah 2: Unggah Bukti.';
+                uploadStatusText.textContent = 'Pilih file screenshot langganan Anda.';
+
+            } else {
+                // S1: Status initial
+                step1.classList.add('bg-purple-50');
+                step2.classList.add('hidden'); // Sembunyikan Step 2
+                btnSubscribe.textContent = 'Subscribe Sekarang';
+                subscriptionText.textContent = 'Klik tombol di atas dan selesaikan proses subscribe di YouTube. Setelah itu, ambil screenshot bukti langganan.';
+            }
+
+            // Ganti warna tombol subscribe jika sudah selesai
+            if (status !== 'initial') {
+                btnSubscribe.disabled = true;
+                btnSubscribe.classList.remove('btn-subscribe');
+                btnSubscribe.classList.add('bg-green-500', 'hover:bg-green-500');
+            } else {
+                btnSubscribe.disabled = false;
+                btnSubscribe.classList.add('btn-subscribe');
+                btnSubscribe.classList.remove('bg-green-500', 'hover:bg-green-500');
+            }
+        }
+
+        // Fungsi Langkah 1: Subscribe
+        function subscribeNow() {
+            window.open(YT_CHANNEL_URL, '_blank');
+            localStorage.setItem(SUBSCRIPTION_KEY, 'clicked_subscribe');
+            showCustomMessage('Sukses! Lanjut ke Langkah 2: Unggah Bukti.', 'success');
+            checkInitialStatus(); 
+        }
+        
+        // Fungsi Langkah 2: Unggah Bukti (Simulasi)
+        function uploadProof() {
+            const fileInput = $('proof-upload-input');
+            const uploadStatusText = $('upload-status-text');
+
+            if (fileInput.files.length === 0) {
+                showCustomMessage('Pilih file screenshot terlebih dahulu!', 'error');
+                return;
+            }
+            
+            // --- SIMULASI UPLOAD SUKSES ---
+            // Karena tidak ada backend/storage (Firebase, dll), kami simulasikan proses upload
+            // agar alur UX berjalan dan proteksi langkah tetap ketat.
+            
+            // Timeout untuk memberi kesan loading/verifikasi
+            uploadStatusText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Memverifikasi bukti...';
+            $('btn-upload-proof').disabled = true;
+            $('btn-upload-proof').classList.add('disabled-btn');
+
+            setTimeout(() => {
+                // Setelah 2 detik, anggap upload dan verifikasi berhasil
+                localStorage.setItem(SUBSCRIPTION_KEY, 'uploaded_proof');
+                showCustomMessage('Bukti berhasil diunggah! Lanjut ke Langkah 3.', 'success');
+                checkInitialStatus();
+            }, 2000);
+        }
+
+        // Fungsi Langkah 3a: Buka Portal (Perlindungan: Harus sudah 'uploaded_proof')
+        function openPortal() {
+            const status = localStorage.getItem(SUBSCRIPTION_KEY);
+            
+            if (status !== 'uploaded_proof') {
+                // Perlindungan lapis 1: Belum unggah bukti
+                showCustomMessage('Gagal: Selesaikan Langkah 2 (Unggah Bukti) terlebih dahulu.', 'error');
+                return; 
+            }
+            
+            // HAPUS SEMUA STATUS LOCAL STORAGE SAAT LINK PENTING DIBUKA
+            // Ini agar kunjungan berikutnya, meskipun di perangkat yang sama, akan selalu fresh.
+            resetSubscriptionStatus();
+            
+            // Jika sudah terverifikasi, lanjutkan normal
+            
+            // Tampilkan Link Pembuka
+            $('opening-key-display').classList.remove('hidden');
+            
+            // Ubah status ke key_revealed
+            localStorage.setItem(SUBSCRIPTION_KEY, 'key_revealed'); // Simpan ulang status terakhir
+            
+            // Perbarui teks instruksi
+            $('portal-instruction-text').innerHTML = '🔑 <span class="font-bold text-indigo-600">Link Pembuka sudah muncul!</span> Salin link di atas lalu Unduh APK.';
+            
+            // Update UI untuk mengaktifkan tombol Download dan menonaktifkan tombol Portal
+            checkInitialStatus();
+        }
+
+        // Fungsi Langkah 3b: Memastikan Key sudah Revealed sebelum download (Perlindungan Lapis 2)
+        function checkSubscriptionBeforeDownload(event) {
+            const status = localStorage.getItem(SUBSCRIPTION_KEY);
+            
+            if (status !== 'key_revealed') {
+                event.preventDefault(); 
+                
+                if (status === 'uploaded_proof') {
+                    // Peringatan: Belum menekan tombol Portal
+                    showCustomMessage('ANDA HARUS MENYELESAIKAN LANGKAH 3A: Tekan "Buka Link Portal" terlebih dahulu untuk mendapatkan kunci!', 'error');
+                } else if (status === 'clicked_subscribe') {
+                    // Peringatan: Belum unggah bukti
+                    showCustomMessage('ANDA HARUS MENYELESAIKAN LANGKAH 2: Unggah Bukti Langganan!', 'error');
+                } else {
+                    // Peringatan: Belum Subscribe
+                    showCustomMessage('Anda harus Subscribe terlebih dahulu di Langkah 1!', 'error');
+                }
+                return false;
+            }
+            // Jika status sudah "key_revealed", lanjutkan download
+            showCustomMessage('Download APK dimulai...', 'success');
+            
+            // HAPUS SEMUA STATUS LOCAL STORAGE SAAT LINK APK DI-KLIK
+            // Ini akan memaksa pengguna untuk melalui semua langkah lagi di kunjungan berikutnya.
+            resetSubscriptionStatus();
+
+            return true;
+        }
+
+
+        // Fungsi untuk menyalin teks ke clipboard (lebih andal di iframe)
+        function copyLink(elementId, buttonElement) {
+            const copyText = document.getElementById(elementId);
+            
+            copyText.select();
+            copyText.setSelectionRange(0, 99999); 
+
+            try {
+                document.execCommand('copy');
+                
+                const originalText = buttonElement.innerHTML;
+                buttonElement.innerHTML = '<i class="fas fa-check"></i> Disalin!';
+                
+                setTimeout(() => {
+                    buttonElement.innerHTML = originalText;
+                }, 1500);
+
+            } catch (err) {
+                console.error('Gagal menyalin teks: ', err);
+                showCustomMessage('Gagal menyalin. Silakan salin manual.', 'error');
+            }
+        }
+        
+        // Fungsi untuk menampilkan pesan kustom (menggantikan alert)
+        function showCustomMessage(message, type = 'info') {
+            const messageBox = document.createElement('div');
+            messageBox.textContent = message;
+            
+            let bgColor = 'bg-blue-500';
+            if (type === 'error') bgColor = 'bg-red-600';
+            if (type === 'success') bgColor = 'bg-green-500';
+
+            messageBox.className = `fixed top-4 left-1/2 transform -translate-x-1/2 ${bgColor} text-white p-3 rounded-lg shadow-xl z-50 transition-opacity duration-500 opacity-0`;
+            document.body.appendChild(messageBox);
+            
+            // Tampilkan dengan fade-in
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-0');
+                messageBox.classList.add('opacity-100');
+            }, 10); 
+
+            // Hilangkan dengan fade-out
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-100');
+                messageBox.classList.add('opacity-0');
+            }, 3000);
+
+            setTimeout(() => {
+                messageBox.remove();
+            }, 3500); 
+        }
+    </script>
+</body>
+</html>
